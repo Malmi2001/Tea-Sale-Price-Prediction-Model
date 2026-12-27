@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tea Price Estimator · OLAX</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f6f6ee;color:#143c32;font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1040px,92%);margin:auto}
+nav,.row,.actions,button{display:flex;align-items:center;gap:12px}
+nav,.row{justify-content:space-between}
+nav{padding:21px 0;border-bottom:1px solid #d9ded2;font-size:13px}
+strong{display:flex;align-items:center;gap:9px;font-size:21px;letter-spacing:2px}
+strong svg{background:#154939;border-radius:12px;padding:6px;width:38px}
+header{padding:clamp(24px,4vw,46px) 0 28px}
+h1,.value{font:normal clamp(36px,5vw,60px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
+p{margin:10px 0 0;color:#566c62}
+main{display:grid;grid-template-columns:1.07fr 1fr;gap:22px}
+section{min-width:0;border-radius:24px;padding:clamp(20px,3vw,36px);background:white;box-shadow:0 9px 30px #173c3010;animation:rise .55s both}
+h2{margin:0;font-size:21px;letter-spacing:-.5px}
+form{display:grid;gap:17px;margin-top:22px}
+label{font-size:14px;font-weight:600;min-width:0}
+input,select{display:block;margin-top:7px;width:100%;min-width:0;height:48px;border:1px solid #ccd8cf;border-radius:11px;padding:0 13px;font:400 16px system-ui;color:#153d31;background:#fbfcf9;transition:.2s}
+input:focus,select:focus{border-color:#26795e;box-shadow:0 0 0 4px #26795e19}
+:focus-visible{outline:2px solid #428766;outline-offset:2px}
+select:invalid,input::placeholder,small,footer{color:#62766d}
+small{font-weight:400;display:block;margin-top:5px;font-size:13px}
+button{border:0;cursor:pointer;font:600 15px system-ui;justify-content:center;border-radius:12px;height:51px;background:#edf2eb;color:inherit;padding:0 19px;transition:.2s}
+.actions{margin-top:6px}
+#go{flex:1;background:#15533f;color:white}
+#go:after{content:'→';font-size:22px;transition:.25s}
+#go:hover:after{transform:translateX(4px)}
+button:hover{filter:brightness(.94);transform:translateY(-2px)}
+#go:disabled{cursor:wait}
+#go:disabled:after{content:'';width:15px;height:15px;border:2px solid #fff6;border-top-color:white;border-radius:50%;animation:spin .8s linear infinite}
+#panel{display:flex;flex-direction:column;background:linear-gradient(145deg,#104638,#092f29);color:#fffef3;overflow:hidden;animation-delay:.09s}
+#status{font-size:12px;border:1px solid #ffffff38;border-radius:30px;padding:5px 12px;color:#d8efb7}
+#numbers{margin-top:32px;overflow-wrap:anywhere}
+.metric{color:#c6ded1;font-size:14px}
+.value{margin-top:8px;font-size:clamp(34px,4vw,48px)}
+.value b{font:500 16px system-ui;color:#d7eca9;letter-spacing:0}
+hr{border:none;border-top:1px solid #ffffff26;margin:22px 0}
+#notes{font-size:14px;color:#ffdf9e}
+#notes div,#error{padding:10px;border-radius:10px;margin-top:12px;background:#ffffff10}
+#error{background:#fff0e9;color:#942c19}
+#tip{font-size:14px;color:#d1e2d8;margin:22px 0 15px}
+.land{display:block;width:calc(100% + 2 * clamp(20px,3vw,36px));margin:auto calc(-1 * clamp(20px,3vw,36px)) calc(-1 * clamp(20px,3vw,36px))}
+.sun{animation:dawn 1.1s ease-out both}
+footer{font-size:13px;padding:21px 0 32px;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes dawn{from{transform:translateY(38px);opacity:.2}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){main{grid-template-columns:100%}.land{max-height:185px}footer.row{display:block}#panel{scroll-margin:12px}}
+@media(max-width:380px){button{padding:0 10px;font-size:14px}.row{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,:after{animation:none!important;transition:none!important}}
+
+body{background:radial-gradient(ellipse at 86% 12%,#dfead5,transparent 43%),#f7f6ee}
+header{position:relative;isolation:isolate}
+h1 em{color:#347455}
+header p{max-width:68%}
+.sprig{position:absolute;right:1%;bottom:0;height:99%;width:29%;z-index:-1;transform-origin:90% 100%;animation:sway 6s ease-in-out infinite alternate}
+@keyframes sway{to{transform:rotate(-3deg)}}
+#theme{width:40px;height:40px;padding:0;border:1px solid #839c8840;background:#ffffff69;border-radius:50%}
+nav span{margin-left:auto}
+nav{padding:14px 0}
+label{position:relative}
+label svg{position:absolute;left:14px;top:42px;color:#478064;pointer-events:none}
+input,select{padding-left:45px;background:transparent}
+select{appearance:none;padding-right:36px}
+label:has(select):after{content:'';position:absolute;right:19px;top:46px;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+#go{background:linear-gradient(115deg,#12604b,#103e31);box-shadow:0 6px 16px #13473622}
+#panel{background:radial-gradient(ellipse at 78% 106%,#467f62,transparent 55%),linear-gradient(130deg,#104a3b,#082f28)}
+#status:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#cde99e;margin-right:7px;vertical-align:2px}
+#progress{display:flex;gap:4px}
+#progress i{width:18px;height:5px;border-radius:5px;background:#b0bab74a;transition:background .35s}
+#progress .done{background:#619756}
+.value{font-variant-numeric:tabular-nums}
+#proceeds{color:#e2f6b4}
+.birds{animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(45px,-9px)}}
+.dark{color-scheme:dark;background:#0d221e;color:#eff8e7}
+.dark section:first-child,.dark option{background:#19372e}
+.dark p,.dark small,.dark footer,.dark input,.dark select,.dark input::placeholder,.dark label svg{color:#bed4c8}
+.dark h1 em{color:#bfdf8f}
+.dark button,.dark #theme{background:#305343}
+.dark #go{background:#cae99f;color:#13392e}
+.dark nav,.dark input,.dark select{border-color:#49675b}
+@media(max-width:760px){header p{max-width:100%}.sprig{display:none}label svg{top:42px}}
+@media(max-width:460px){h1{font-size:9vw}nav span{font-size:12px}#panel h2{font-size:18px}#status{font-size:11px;padding:5px 8px}}
+</style>
+</head>
+<body>
+{% set f = f|default({},true) %}
+<div class="wrap">
+<nav><strong><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#d5eea3" d="M14 27Q9 8 29 3Q30 21 16 24L24 10ZM12 26Q1 25 2 11Q15 14 12 26"/></svg>OLAX</strong><span>Sri Lanka · LKR</span><button id="theme" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 14A9 9 0 0 1 10 3 9 9 0 1 0 21 14Z"/></svg></button></nav>
+<header>
+<svg class="sprig" viewBox="0 0 320 170" aria-hidden="true">
+<defs>
+<linearGradient id="blade" x2=".3" y2="1"><stop stop-color="#a2ba55"/><stop offset="1" stop-color="#216347"/></linearGradient>
+<g id="leaf">
+<path d="M0 0Q-22 -9 -28 -47T-5 -125Q7 -101 21 -81T23 -34Q18 -12 0 0" fill="url(#blade)"/>
+<path d="M0 0Q-9 -55 -5 -125Q7 -101 21 -81T23 -34Q18 -12 0 0" fill="#0b513a" opacity=".45"/>
+<g fill="none" stroke="#e3e993" stroke-width="1.2" opacity=".65"><path d="M0 0Q-9 -55 -5 -119"/>
+{% for i in range(5) %}<path transform="translate(0 {{ -14-i*15 }})" d="M-4 0Q2 -13 20 -22M-4 0Q-13 -13 -25 -18" stroke-width=".65"/>{% endfor %}</g></g></defs>
+<path d="M288 178Q195 76 62 54" fill="none" stroke="#5a7035" stroke-width="4"/>
+<use href="#leaf" transform="translate(136 74) rotate(-72) scale(.95 .98)"/>
+<use href="#leaf" transform="translate(148 81) rotate(-18) scale(.57 .63)"/>
+<use href="#leaf" transform="translate(185 99) rotate(-103) scale(1.03 1.14)"/>
+<use href="#leaf" transform="translate(204 112) rotate(24) scale(.87 .9)"/>
+<use href="#leaf" transform="translate(246 143) rotate(61) scale(.61 .63)"/>
+<use href="#leaf" transform="translate(252 149) rotate(-96) scale(.74 .87)"/>
+</svg><h1>Tea Price <em>Estimator</em></h1><p>Estimate your price per kilogram and total proceeds using past OLAX tea sales.</p></header>
+<main>
+<section>
+<div class="row"><h2>Sale details</h2><div id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+<div id="error" role="alert" {% if not err %}hidden{% endif %}>{{ err or '' }}</div>
+<form method="post" action="/" id="sale">
+<label>Expected sale date
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 15H10"/></svg><input required type="date" name="date" id="date" min="{{ min_date or '' }}" value="{{ f.get('date','') }}">
+<small id="hint">{% if min_date %}On or after {{ min_date }}{% endif %}</small></label>
+{% for key,title,placeholder,items in [('estate','Estate','Select an estate',estates),('grade','Tea grade','Select a grade',grades)] %}
+<label>{{ title }}
+{% if key=='estate' %}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22Q4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10"/></svg>{% else %}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18Q0 6 20 3Q22 22 5 18ZM3 21L15 9"/></svg>{% endif %}<select required name="{{ key }}" id="{{ key }}" {% if key=="grade" and not grades %}disabled{% endif %}>
+<option value="">{{ 'Select an estate first' if key=='grade' and not grades else placeholder }}</option>
+{% for x in items %}<option value="{{ x }}" {% if f.get(key)==x %}selected{% endif %}>{{ x }}</option>{% endfor %}
+</select></label>
+{% endfor %}
+<label>Expected quantity sold (kg)
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8H18L21 21H3ZM15 5A3 3 0 1 1 9 5A3 3 0 1 1 15 5"/></svg><input required type="number" id="kilos" name="kilos" min="0.5" step="0.5" inputmode="decimal" placeholder="e.g. 500" value="{{ f.get('kilos','') }}"></label>
+<div class="actions"><button id="go" type="submit">Estimate price</button><button id="clear" type="button">Clear</button></div>
+</form>
+</section>
+<section id="panel" aria-live="polite" aria-atomic="true">
+<div class="row"><h2>Your estimate</h2><span id="status">{{ 'Ready' if r else 'Awaiting details' }}</span></div>
+<div id="numbers">
+<div class="metric">Average price per kg</div>
+<div class="value"><b>LKR</b> <span id="price">{{ '{:,.2f}'.format(r.price|float) if r else '—' }}</span></div>
+<hr>
+<div class="metric">Estimated sale proceeds</div>
+<div class="value"><b>LKR</b> <span id="proceeds">{{ '{:,.2f}'.format(r.proceeds|float) if r else '—' }}</span></div>
+</div>
+<div id="notes">{% if r %}{% for w in r.warnings or [] %}<div>{{ w }}</div>{% endfor %}{% endif %}</div>
+<p id="tip">{{ 'Actual auction prices may differ.' if r else 'Enter your sale details to see an estimate.' }}</p>
+<svg class="land" viewBox="0 0 500 180" preserveAspectRatio="none" aria-hidden="true">
+<g class="birds" stroke="#c4d9bb" fill="none" stroke-width="1.6"><path d="M157 36q7 -1 11 5q3 -7 11 -8M198 27q6 0 9 4q3 -6 9 -6M220 46q5 -1 8 3q3 -5 8 -6"/></g>
+<circle cx="346" cy="61" r="58" fill="#ffdc98" opacity=".07"/>
+<circle class="sun" cx="346" cy="61" r="41" fill="#f6d58f"/>
+<path fill="#659985" d="M0 53Q70 5 165 73T325 74T500 35V180H0"/>
+<path fill="#387965" d="M0 100Q110 125 218 67T500 119V180H0"/>
+<path fill="#91b674" d="M0 68Q130 54 300 180H0"/>
+<g fill="none" stroke="#497e54" stroke-width="7">
+{% for i in range(9) %}<path d="M-10 {{ 75+i*14 }} Q{{ 90-i*8 }} {{ 60+i*14 }} {{ 285-i*34 }} 187"/>{% endfor %}
+</g>
+<path fill="#28624a" d="M65 180Q295 67 500 75V180"/>
+<g fill="none" stroke="#78a561" stroke-width="8">
+{% for i in range(10) %}<path d="M510 {{ 81+i*11 }} Q{{ 310+i*20 }} {{ 74+i*10 }} {{ 80+i*48 }} 186"/>{% endfor %}
+</g>
+<path fill="#113e30" d="M0 136Q120 105 340 180H0M425 180Q471 143 500 138V180"/>
+<g fill="#174a36">{% for x,y in [(399,79),(424,77),(445,76),(63,68)] %}<path transform="translate({{ x }} {{ y }})" d="M-2 1V-18Q-24 -14 -13 -31Q-5 -48 9 -36Q28 -20 2 -18V1Z"/>{% endfor %}</g>
+</svg>
+</section>
+</main>
+<footer class="row"><div id="model">{% if r %}Model · {{ r.model }}{% endif %}</div><div id="history"></div></footer>
+</div>
+<script>
+const el = id => document.getElementById(id);
+const form = el('sale'), go = el('go');
+const money = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let active, frame;
+function theme(dark){
+  document.body.classList.toggle('dark',dark);
+  el('theme').setAttribute('aria-pressed',String(dark));
+}
+try {theme(localStorage.getItem('olaxDark')==='true')} catch {}
+el('theme').onclick=()=>{
+  theme(!document.body.classList.contains('dark'));
+  try {localStorage.setItem('olaxDark',document.body.classList.contains('dark'))} catch {}
+};
+function progress(){
+  const count=[...form.querySelectorAll('input,select')].filter(f=>f.value && f.validity.valid).length;
+  document.querySelectorAll('#progress i').forEach((bar,i)=>bar.classList.toggle('done',i<count));
+}
+progress();
+function reveal(amounts){
+  const start=performance.now();
+  function tick(now){
+    const t=reduced.matches?1:Math.min(1,Math.max(0,(now-start)/650));
+    const scale=1-(1-t)**3;
+    ['price','proceeds'].forEach((id,i)=>el(id).textContent=money.format(amounts[i]*scale));
+    if(t<1) frame=requestAnimationFrame(tick);
+    else el('panel').setAttribute('aria-busy','false');
+  }
+  tick(start);
+}
+fetch('/api/options').then(res => res.ok ? res.json() : null).then(o => {
+  if (!o) return;
+  if (o.model && !el('model').textContent) el('model').textContent = 'Model · '+o.model;
+  if (!o.history_ends) return;
+  el('history').textContent = 'Price history through '+o.history_ends;
+  if (!el('date').min) {
+    const next = new Date(o.history_ends);
+    next.setUTCDate(next.getUTCDate()+1);
+    el('date').min = next.toISOString().slice(0,10);
+    el('hint').textContent = 'On or after '+el('date').min;
+  }
+}).catch(()=>{}); // Optional metadata
+function busy(on) {
+  go.disabled = on;
+  go.textContent = on ? 'Estimating…' : 'Estimate price';
+  el('panel').setAttribute('aria-busy',String(on));
+}
+function resetEstimate(){
+  cancelAnimationFrame(frame);
+  progress();
+  active?.abort();
+  active = null;
+  busy(false);
+  el('error').hidden = true;
+  el('price').textContent = el('proceeds').textContent = '—';
+  el('notes').replaceChildren();
+  el('status').textContent = 'Awaiting details';
+  el('tip').textContent = 'Enter your sale details to see an estimate.';
+}
+form.addEventListener('input',resetEstimate);
+
+// Flask supplies the valid pairs from the saved model.
+const estateField = el('estate');
+const gradeField = el('grade');
+const gradeMap = new Map(Object.entries({{ grades_by_estate|tojson }}));
+
+function updateGrades(previous = '') {
+  const estate = estateField.value;
+  const grades = gradeMap.get(estate) || [];
+  const hint = !estate ? 'Select an estate first' :
+               grades.length ? 'Select a grade' : 'No grades available';
+  gradeField.replaceChildren(new Option(hint, ''));
+  for (const grade of grades) {
+    gradeField.add(new Option(grade, grade));
+  }
+  gradeField.disabled = !grades.length;
+  gradeField.value = grades.includes(previous) ? previous : '';
+  progress();
+}
+
+// Preserve valid selections if Flask returns the completed form.
+updateGrades(gradeField.value);
+window.addEventListener('pageshow', () => updateGrades(gradeField.value));
+estateField.addEventListener('input', () => updateGrades());
+estateField.addEventListener('change', () => {
+  resetEstimate();
+  updateGrades();
+});
+
+el('clear').onclick = () => {
+  resetEstimate();
+  form.querySelectorAll('input,select').forEach(field => field.value='');
+  updateGrades();
+  progress();
+  el('date').focus();
+};
+form.onsubmit = async event => {
+  event.preventDefault();
+  resetEstimate();
+  const request = active = new AbortController();
+  busy(true);
+  el('status').textContent = 'Calculating…';
+  el('tip').textContent = 'Estimating your sale proceeds…';
+  try {
+    const response = await fetch('/api/predict',{
+      method:'POST',signal:request.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    const data = await response.json();
+    if (request !== active) return;
+    if (!response.ok) {
+      resetEstimate();
+      el('error').textContent = data.error || 'Could not estimate this sale. Please check your details.';
+      el('error').hidden = false;
+      el('error').scrollIntoView({block:'nearest'});
+      return;
+    }
+    const amounts = [data.predicted_price_per_kg,data.estimated_proceeds];
+    if (amounts.some(x=>x==null || !Number.isFinite(Number(x)))) throw Error('Invalid response');
+    reveal(amounts);
+    if (data.model) el('model').textContent = 'Model · '+data.model;
+    for (const warning of data.warnings || []) {
+      const note = document.createElement('div');
+      note.textContent = warning;
+      el('notes').append(note);
+    }
+    el('status').textContent = 'Ready';
+    el('tip').textContent = 'Actual auction prices may differ.';
+    if (!reduced.matches) el('numbers').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],350);
+    if (matchMedia('(max-width:760px)').matches)
+      el('panel').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
+  } catch {
+    if (active === request) form.submit();
+  } finally {
+    if (active === request) { active = null; busy(false); if(!reduced.matches) el('panel').setAttribute('aria-busy','true'); }
+  }
+};
+</script>
+</body>
+</html>
