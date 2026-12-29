@@ -11,7 +11,7 @@ MAX_KILOS = 100_000
 
 class Predictor:
     def __init__(self, path=None):
-        default = Path(__file__).resolve().parent / "models/model.joblib"
+        default = Path(__file__).resolve().parent / "olax_outputs_improved/models/model.joblib"
         path = Path(path) if path else default
         if not path.is_file():
             raise FileNotFoundError(f"Missing {path}. Run python train.py first.")

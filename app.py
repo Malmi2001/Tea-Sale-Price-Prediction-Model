@@ -78,5 +78,5 @@ def create_app(model_path=None):
 
 app = create_app()
 if __name__ == "__main__":
-    print("Estate grade filter v2 active", Path(__file__).resolve())
+    print("Estate grade filter  active", Path(__file__).resolve())
     app.run(host="127.0.0.1", port=5000, debug=False)
