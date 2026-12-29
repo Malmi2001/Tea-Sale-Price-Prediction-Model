@@ -109,37 +109,71 @@ class KerasMLP(RegressorMixin, BaseEstimator):
     """A small neural network (with dropout) that behaves like any scikit-learn model."""
 
     def __init__(
-        self, layers=(64, 32), act="relu", drop=0.0, lr=0.003, batch=128, epochs=40
+        self, layers=(64, 32), 
+        act="relu", 
+        drop=0.0,
+        lr=0.003, 
+        batch=128,
+        epochs=40,
+        l2=0.0,
+        optimizer ="adam",
+        loss="mae"
     ):
-        self.layers, self.act, self.drop, self.lr, self.batch, self.epochs = (
-            layers,
-            act,
-            drop,
-            lr,
-            batch,
-            epochs,
-        )
+        self.layers =layers
+        self.act=act
+        self.drop=drop 
+        self.lr=lr
+        self.batch=batch
+        self.epochs=epochs
+        self.l2=l2
+        self.optimizer = optimizer
+        self.loss =loss
 
     def fit(self, X, y):
         import tensorflow as tf
 
         tf.keras.backend.clear_session()
         tf.keras.utils.set_random_seed(1)
+
         X, y = np.asarray(X, float), np.asarray(y, float).ravel()
         net = tf.keras.Sequential([tf.keras.Input((X.shape[1],))])
+
+        #build hidden layer
         for units in self.layers:
-            net.add(tf.keras.layers.Dense(units, activation=self.act))
+            net.add(tf.keras.layers.Dense(units, activation=self.act,
+            kernel_regularizer=(
+                tf.keras.regularizers.L2(self.l2)
+                if self.l2 else None
+            )))
             net.add(
                 tf.keras.layers.Dropout(self.drop)
-            )  # switches units off at random to avoid memorising
+            ) 
+             # output layer for regression
         net.add(tf.keras.layers.Dense(1))
-        net.compile(tf.keras.optimizers.Adam(self.lr), "mae")
+
+#select optimizer
+        optim =  {
+            "adam": tf.keras.optimizers.Adam,
+            "rmsprop": tf.keras.optimizers.RMSprop
+        }[self.optimizer]
+
+        #select loss funtion
+        loss =(
+            tf.keras.losses.Huber()
+            if self.loss == "huber"
+            else self.loss
+        )
+
+        net.compile(optimizer=optim(learning_rate = self.lr),
+                    loss = loss)
+        
         net.fit(X, y, batch_size=self.batch, epochs=self.epochs, verbose=0)
         self.net_ = net
         return self
 
     def predict(self, X):
-        return self.net_.predict(np.asarray(X, float), verbose=0).ravel()
+        return self.net_.predict(
+            np.asarray(X, float), verbose=0).ravel()
 
 
 def search_spaces(quick):
@@ -184,11 +218,14 @@ def search_spaces(quick):
         "ANN": (
             KerasMLP(),
             {
-                "layers": [(32,), (64, 32), (128, 64)],
+                "layers": [(32,), (64, 32), (128, 64), (64, 32, 16),(128, 64, 32),(128, 64, 32, 16)],
                 "act": ["relu", "tanh"],
                 "drop": [0.0, 0.1, 0.2],
                 "lr": [0.001, 0.003, 0.005],
                 "batch": [64, 128],
+                "optimizer":["adam","rmsprop"],
+                "loss":["mae","huber","mse"],
+                "l2":[0.0,0.001,0.0001],
                 "epochs": [8] if quick else [40, 60],
             },
         ),
@@ -200,11 +237,102 @@ def search_spaces(quick):
             max_depth=[8, 15, None],
             min_samples_split=[2, 8, 15],
         )
+
+        models["ExtraTrees"][1]["bootstrap"] = [
+        False, True
+    ]
+
+    models["RandomForest"][1]["max_samples"] = [
+        None, 0.7, 0.9
+    ]
+
+    models["GradientBoosting"][1]["min_samples_leaf"] = [
+        1, 5, 10
+    ]
+
+    for name in ("LightGBM", "XGBoost"):
+        models[name][1].update(
+            colsample_bytree=[1.0, 0.75],
+            reg_lambda=[0.0, 1.0, 5.0]
+        )
+
     if quick:
         for name in ("GradientBoosting", "LightGBM", "XGBoost"):
             models[name][1]["n_estimators"] = [15, 30]
     return models
 
+def reference_trials(name):
+
+    earlier = {
+        "Ridge": dict(alpha=3),
+
+        "RandomForest": dict(
+            min_samples_leaf=5,
+            max_features=0.3,
+            n_estimators=140,
+            max_depth=None,
+            min_samples_split=2,
+            max_samples=None
+        ),
+
+        "ExtraTrees": dict(
+            min_samples_leaf=2,
+            max_features=0.3,
+            n_estimators=80,
+            max_depth=None,
+            min_samples_split=2,
+            bootstrap=False
+        ),
+
+        "GradientBoosting": dict(
+            n_estimators=150,
+            learning_rate=0.08,
+            max_depth=4,
+            loss="huber",
+            min_samples_leaf=1
+        ),
+
+        "LightGBM": dict(
+            n_estimators=400,
+            learning_rate=0.05,
+            num_leaves=15,
+            min_child_samples=10,
+            colsample_bytree=1.0,
+            reg_lambda=0.0
+        ),
+
+        "XGBoost": dict(
+            n_estimators=400,
+            learning_rate=0.05,
+            max_depth=3,
+            subsample=0.7,
+            colsample_bytree=1.0,
+            reg_lambda=1.0
+        ),
+    }
+
+    if name != "ANN":
+        return [earlier[name]]
+
+    return [
+        dict(
+            layers=layers,
+            act="tanh",
+            drop=0.1,
+            lr=0.003,
+            batch=128,
+            epochs=60,
+            optimizer="adam",
+            loss="mae",
+            l2=0.0
+        )
+        for layers in [
+            (64, 32),
+            (64, 32, 16),
+            (128, 64, 32, 16),
+            (32,)
+        ]
+    ]
 
 def wrap(regressor):
     """Preprocessing + model + log-price target, so the saved model answers directly in LKR per kg."""
@@ -346,7 +474,8 @@ def folds_for(d):
 
 def tune(name, space, folds, cache, out, args):
     base, grid = space
-    limit = min(2 if args.quick else args.trials, len(list(ParameterGrid(grid))))
+    limit = min(2 if args.quick else args.trials, 
+                len(ParameterGrid(grid)))
     # Save tuning progress in a local SQLite database
     cache.mkdir(parents=True, exist_ok=True)
 
@@ -396,12 +525,28 @@ def tune(name, space, folds, cache, out, args):
         return score
 
     s = study(42)
+
+    if not s.trials and not args.quick:
+        for config in reference_trials(name)[:limit]:
+            s.enqueue_trial({
+                k:grid[k].index(v)
+                for k,v in config.items()
+            })
     complete = optuna.trial.TrialState.COMPLETE
+
     seen = {signature(t.user_attrs["params"]) for t in s.trials if t.state == complete}
     while len(seen) < limit:
         s = study(42 + len(s.trials))
         s.optimize(objective, n_trials=1)
-        trial = s.trials[-1]
+        trial = max(
+            s.get_trials(
+                states=(
+                    complete,
+                    optuna.trial.TrialState.PRUNED
+                )
+            ),
+            key=lambda t: t.number
+        )
         if trial.state != complete:
             remaining = [p for p in ParameterGrid(grid) if signature(p) not in seen]
             fallback = remaining[
@@ -756,8 +901,8 @@ def main():
             ROOT / "data/sale_data.xlsx",
         ),
     )
-    parser.add_argument("--out", type=Path, default=ROOT / "outputs_v8")
-    parser.add_argument("--trials", "--n-iter", type=int, default=5)
+    parser.add_argument("--out", type=Path, default=ROOT / "olax_outputs_improved")
+    parser.add_argument("--trials", "--n-iter", type=int, default=15)
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--no-shap", action="store_true")
     args = parser.parse_args()
